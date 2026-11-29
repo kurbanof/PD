@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Тест распознавания бланка</title>
+<style>
+:root{--bg:#e7ecf1;--bg2:#d9e3ea;--card:rgba(255,255,255,.62);--card-b:rgba(255,255,255,.85);--tx:#16212b;--tx2:#52606d;--acc:#d8923a;--acc-tx:#2a1a05;--ok:#2f8f5b;--warn:#c9821f;--bad:#c0463a;--fld:rgba(255,255,255,.7);--ln:rgba(22,33,43,.12);--sh:rgba(30,45,60,.14)}
+@media(prefers-color-scheme:dark){:root{--bg:#141a21;--bg2:#1b252e;--card:rgba(40,52,64,.62);--card-b:rgba(255,255,255,.08);--tx:#e8eef3;--tx2:#9fb0bf;--fld:rgba(255,255,255,.07);--ln:rgba(255,255,255,.12);--sh:rgba(0,0,0,.4)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 0% 0%,rgba(216,146,58,.16),transparent 60%),radial-gradient(800px 500px at 100% 20%,rgba(70,160,150,.16),transparent 60%),linear-gradient(var(--bg),var(--bg2));background-attachment:fixed}
+main{max-width:860px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:8px 0 2px}.sub{margin:0 0 16px;color:var(--tx2);font-size:14px}
+h2{font-size:17px;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--card-b);border-radius:22px;padding:16px;margin:0 0 14px;box-shadow:0 10px 30px var(--sh);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:16px;background:var(--fld);color:var(--tx);font:600 16px/1 inherit;cursor:pointer;border:1px solid var(--ln);transition:transform .3s,opacity .3s}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.pri{background:linear-gradient(#f0b25a,#d8923a);color:var(--acc-tx);border-color:transparent}
+.btn.big{width:100%;min-height:54px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.prev{margin-top:12px;border-radius:14px;overflow:hidden;background:var(--fld);text-align:center;min-height:60px}
+.prev canvas,.ovw canvas{display:block;width:100%;height:auto}
+.ovw{position:relative;border-radius:14px;overflow:hidden;background:#fff}
+#bar{height:6px;border-radius:3px;background:var(--ln);margin:14px 0 8px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#status{font-size:14px;color:var(--tx2);min-height:20px}
+#err{margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(192,70,58,.14);border:1px solid rgba(192,70,58,.4);font-size:14px;white-space:pre-wrap;word-break:break-word}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--tx2);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+td.v{font-weight:700;word-break:break-word}td.c{white-space:nowrap;font-variant-numeric:tabular-nums}
+.miss{color:var(--tx2);font-weight:400}
+#layers th,#layers td{padding:6px 4px;font-size:13px}#layers th{font-size:11px}
+.ok{color:var(--ok)}.mid{color:var(--warn)}.low{color:var(--bad)}
+ul.chk2{margin:0;padding:0;list-style:none;font-size:15px}ul.chk2 li{padding:4px 0}
+details summary{cursor:pointer;font-weight:600;padding:4px 0;list-style:none}details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";float:right;transition:transform .3s}details[open] summary::after{transform:rotate(180deg)}
+.lines{max-height:420px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border-radius:12px;background:var(--fld);padding:8px 10px;margin-top:8px}
+.lines div{display:flex;gap:8px}.lines b{min-width:34px;color:var(--tx2);font-weight:400}.lines i{min-width:40px;font-style:normal}
+label.f{display:block;font-size:13px;color:var(--tx2);margin:12px 0 4px}
+input[type=text],select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--ln);background:var(--fld);color:var(--tx);padding:0 12px;font:15px inherit}
+input[type=file]{width:100%;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.meta{font-size:12.5px;color:var(--tx2);margin-top:10px;word-break:break-word}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg label{flex:1 1 140px;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:var(--fld);font-size:14px}.seg input{accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Тест распознавания бланка</h1>
+<p class="sub">Техническая спецификация гофролинии → поля заказа. Распознавание работает в браузере (PaddleOCR, onnxruntime-web), фото никуда не отправляется.</p>
+
+<section class="card">
+ <label class="btn pri big" for="file">Снять или выбрать фото</label>
+ <input id="file" type="file" accept="image/*" hidden>
+ <div class="row">
+  <button class="btn" id="rotL" disabled aria-label="Повернуть влево">⟲ 90°</button>
+  <button class="btn" id="rotR" disabled aria-label="Повернуть вправо">⟳ 90°</button>
+  <label class="chk"><input type="checkbox" id="auto" checked> Авто-поворот</label>
+  <span id="angInfo" class="meta" style="margin:0"></span>
+ </div>
+ <div class="prev"><canvas id="prev" width="1" height="1"></canvas></div>
+</section>
+
+<section class="card">
+ <button class="btn pri big" id="go" disabled>Распознать</button>
+ <div id="bar"><i></i></div>
+ <div id="status"></div>
+ <div id="err" hidden></div>
+</section>
+
+<section id="res" hidden>
+ <div class="card">
+  <h2 style="margin-top:0">Поля заказа</h2>
+  <table id="fields"><thead><tr><th>Поле</th><th>Значение</th><th>Увер.</th></tr></thead><tbody></tbody></table>
+  <h2>Слои (сырьё)</h2>
+  <div style="overflow-x:auto"><table id="layers"><thead></thead><tbody></tbody></table></div>
+  <h2>Проверка</h2>
+  <ul class="chk2" id="checks"></ul>
+ </div>
+ <div class="card">
+  <h2 style="margin-top:0">Рамки</h2>
+  <div class="row" style="margin-top:0"><label class="chk"><input type="checkbox" id="showBox" checked> Рамки</label><label class="chk"><input type="checkbox" id="showTxt"> Текст</label></div>
+  <div class="ovw" style="margin-top:10px"><canvas id="ov" width="1" height="1"></canvas></div>
+  <details style="margin-top:12px"><summary id="linesSum">Весь текст</summary><div class="lines" id="lines"></div></details>
+ </div>
+ <div class="card">
+  <div class="row" style="margin:0"><button class="btn pri" id="copy">Скопировать результат (JSON)</button><button class="btn" id="dl">Скачать JSON</button></div>
+  <div class="meta" id="timings"></div>
+ </div>
+</section>
+
+<details class="card" id="sett">
+ <summary>Настройки и модели</summary>
+ <label class="f">Поиск текста (детектор)</label>
+ <div class="seg">
+  <label><input type="radio" name="det" value="det3" checked> Лёгкий v3 (≈2,3 МБ)</label>
+  <label><input type="radio" name="det" value="det5"> Точный v5 (≈84 МБ)</label>
+ </div>
+ <div class="two">
+  <div><label class="f">Размер для поиска текста</label><select id="detSize"><option value="960">960 (быстро)</option><option value="1280">1280</option><option value="1600" selected>1600</option><option value="2000">2000 (медленно)</option></select></div>
+  <div><label class="f">Высота строки (распознаватель)</label><select id="recH"><option value="48" selected>48</option><option value="32">32</option></select></div>
+ </div>
+ <label class="f">Адрес детектора v3</label><input type="text" id="u-det3">
+ <label class="f">Адрес детектора v5</label><input type="text" id="u-det5">
+ <label class="f">Адрес распознавателя (кириллица)</label><input type="text" id="u-rec">
+ <label class="f">Адрес словаря</label><input type="text" id="u-dict">
+ <label class="f">Или свои файлы вместо адресов (детектор, распознаватель, словарь)</label>
+ <input type="file" id="f-det" accept=".onnx"><input type="file" id="f-rec" accept=".onnx" style="margin-top:6px"><input type="file" id="f-dict" accept=".txt" style="margin-top:6px">
+ <div class="row"><button class="btn" id="clr">Очистить кэш моделей</button></div>
+ <div class="meta" id="diag"></div>
+</details>
+</main>
+
+<script>
+'use strict';
+/* ====== настройки ====== */
+const ORT_VER='1.20.1';
+const ORT_BASES=['https://cdn.jsdelivr.net/npm/onnxruntime-web@'+ORT_VER+'/dist/','https://unpkg.com/onnxruntime-web@'+ORT_VER+'/dist/'];
+const HF='https://huggingface.co/monkt/paddleocr-onnx/resolve/main/';
+const DEF={det3:HF+'detection/v3/det.onnx',det5:HF+'detection/v5/det.onnx',rec:HF+'languages/eslav/rec.onnx',dict:HF+'languages/eslav/dict.txt'};
+const WORK_MAX=2400,REC_MAXW=1600,CACHE='ocr-test-models-v1';
+const $=s=>document.querySelector(s);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMB=n=>(n/1048576).toFixed(1).replace('.',',')+' МБ';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+/* ====== геометрия: поиск текста (DB) ====== */
+// P - карта вероятностей [H*W]; возвращает ориентированные рамки в координатах исходного изображения
+function postDet(P,W,H,sx,sy,o){
+ o=Object.assign({thr:.3,boxThr:.6,unclip:1.5,minPix:12,minSide:4},o||{});
+ const N=W*H,vis=new Uint8Array(N),stack=new Int32Array(N),order=new Int32Array(N),boxes=[];let pos=0;
+ for(let s0=0;s0<N;s0++){
+  if(vis[s0]||!(P[s0]>o.thr))continue;
+  const start=pos;let sp=0;stack[sp++]=s0;vis[s0]=1;order[pos++]=s0;
+  let cnt=0,sumP=0,sxs=0,sys=0,sxx=0,sxy=0,syy=0;
+  while(sp){
+   const i=stack[--sp],x=i%W,y=(i-x)/W;cnt++;sumP+=P[i];sxs+=x;sys+=y;sxx+=x*x;sxy+=x*y;syy+=y*y;
+   for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
+    for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx;if(xx<0||xx>=W)continue;const j=yy*W+xx;
+     if(!vis[j]&&P[j]>o.thr){vis[j]=1;stack[sp++]=j;order[pos++]=j}}}
+  }
+  if(cnt<o.minPix)continue;
+  const score=sumP/cnt;if(score<o.boxThr)continue;
+  const mx=sxs/cnt,my=sys/cnt,cxx=sxx/cnt-mx*mx,cyy=syy/cnt-my*my,cxy=sxy/cnt-mx*my;
+  const tr=cxx+cyy,dt=Math.sqrt(Math.max(0,(cxx-cyy)*(cxx-cyy)/4+cxy*cxy)),l1=tr/2+dt,l2=Math.max(1e-6,tr/2-dt);
+  let th=l1/l2<2?0:.5*Math.atan2(2*cxy,cxx-cyy);
+  const c=Math.cos(th),s=Math.sin(th);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+  for(let k=start;k<pos;k++){const i=order[k],x=i%W,y=(i-x)/W,u=(x-mx)*c+(y-my)*s,v=-(x-mx)*s+(y-my)*c;
+   if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v}
+  let lu=u1-u0+1,lv=v1-v0+1;const uc=(u0+u1)/2,vc=(v0+v1)/2,cx=mx+uc*c-vc*s,cy=my+uc*s+vc*c;
+  const d=lu*lv*o.unclip/(2*(lu+lv));lu+=2*d;lv+=2*d;                 // расширение «сжатой» области DB
+  if(Math.min(lu,lv)<o.minSide)continue;
+  // обратно в координаты исходной картинки (масштаб по осям может отличаться)
+  const ax=c*lu*sx,ay=s*lu*sy,bx=-s*lv*sx,by=c*lv*sy;
+  boxes.push({cx:cx*sx,cy:cy*sy,lu:Math.hypot(ax,ay),lv:Math.hypot(bx,by),th:Math.atan2(ay,ax),score});
+ }
+ return boxes}
+function boxBounds(b){const c=Math.cos(b.th),s=Math.sin(b.th),hx=Math.abs(c)*b.lu/2+Math.abs(s)*b.lv/2,hy=Math.abs(s)*b.lu/2+Math.abs(c)*b.lv/2;return{x0:b.cx-hx,x1:b.cx+hx,y0:b.cy-hy,y1:b.cy+hy}}
+function boxCorners(b){const c=Math.cos(b.th),s=Math.sin(b.th),ax=c*b.lu/2,ay=s*b.lu/2,bx=-s*b.lv/2,by=c*b.lv/2;return[[b.cx-ax-bx,b.cy-ay-by],[b.cx+ax-bx,b.cy+ay-by],[b.cx+ax+bx,b.cy+ay+by],[b.cx-ax+bx,b.cy-ay+by]]}
+function cropBox(cv,b){const w=Math.max(4,Math.round(b.lu)),h=Math.max(4,Math.round(b.lv)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.rotate(-b.th);g.translate(-b.cx,-b.cy);g.drawImage(cv,0,0);return c}
+function rotateCanvas(cv,a){a=((a%360)+360)%360;if(!a)return cv;const w=cv.width,h=cv.height,r=document.createElement('canvas'),sw=a===90||a===270;
+ r.width=sw?h:w;r.height=sw?w:h;const g=r.getContext('2d');g.translate(r.width/2,r.height/2);g.rotate(a*Math.PI/180);g.drawImage(cv,-w/2,-h/2);return r}
+
+/* ====== распознавание строки (CTC) ====== */
+function buildChars(dict,C){const a=['',...dict,' '];if(a.length===C)return a;const b=['',...dict];if(b.length===C)return b;return null}
+function ctcDecode(data,T,C,chars){
+ let last=0,text='',sc=0,n=0,prob=null;
+ for(let t=0;t<T;t++){
+  const o=t*C;let bi=0,bv=-Infinity;for(let c=0;c<C;c++){const v=data[o+c];if(v>bv){bv=v;bi=c}}
+  if(prob===null){let sum=0;for(let c=0;c<C;c++)sum+=data[o+c];prob=Math.abs(sum-1)<.02&&bv<=1.0001}   // выход уже вероятности или «сырые» значения
+  if(bi!==0&&bi!==last){text+=chars[bi]||'';if(prob)sc+=bv;else{let z=0;for(let c=0;c<C;c++)z+=Math.exp(data[o+c]-bv);sc+=1/z}n++}
+  last=bi}
+ return{text,score:n?sc/n:0}}
+function recInput(c,H){const W=Math.min(REC_MAXW,Math.max(8,Math.ceil(H*c.width/c.height))),t=document.createElement('canvas');t.width=W;t.height=H;
+ const g=t.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(c,0,0,W,H);
+ const d=g.getImageData(0,0,W,H).data,N=W*H,f=new Float32Array(3*N);
+ for(let i=0;i<N;i++){f[i]=d[i*4+2]/127.5-1;f[N+i]=d[i*4+1]/127.5-1;f[2*N+i]=d[i*4]/127.5-1}   // BGR, (x/255-0.5)/0.5
+ return{f,W}}
+
+/* ====== разбор бланка по шаблону ====== */
+const LAT={a:'а',b:'в',c:'с',e:'е',h:'н',k:'к',m:'м',o:'о',p:'р',t:'т',x:'х',y:'у'};
+const norm=s=>[...String(s).toLowerCase().replace(/ё/g,'е')].map(ch=>LAT[ch]||ch).join('').replace(/[^а-я0-9]/g,'');
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);
+ for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+function fz(text,label){const a=norm(text),b=norm(label);if(!a||!b)return 0;if(a.includes(b))return 1;if(a.length<=b.length)return sim(a,b);
+ let best=0;for(let i=0;i+b.length<=a.length;i++)best=Math.max(best,sim(a.slice(i,i+b.length),b));return best}
+const num=x=>{const m=String(x).replace(/\s/g,'').match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):NaN};
+const fixDate=s=>s.replace(/,/g,'.');
+function parseSpec(lines){
+ const L=lines.map(l=>{const b=l.x0!==undefined?l:Object.assign({},l,boxBounds(l));return{t:String(l.text??l.t??''),s:l.score??l.s??0,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,x0:b.x0,x1:b.x1,y0:b.y0,y1:b.y1,h:b.y1-b.y0}});
+ const R={fields:{},layers:[],checks:[],profile:''};
+ const put=(k,v,l)=>{if(v!==''&&v!=null&&!R.fields[k])R.fields[k]={v,s:l?l.s:0,src:l?l.t:''}};
+ const same=(a,b)=>Math.abs(a.cy-b.cy)<=0.6*Math.min(a.h,b.h)+2;
+const firstNum=(boxes,re)=>{for(const o of boxes){const m=o.t.match(re);if(m)return m[0].replace(/\s/g,'')}return''};
+ const rowRight=l=>L.filter(o=>o!==l&&same(l,o)&&o.x0>=l.x0+(l.x1-l.x0)*.5&&o.cx>l.cx).sort((a,b)=>a.cx-b.cx);
+ const findLabel=(label,not)=>{let best=null,bs=.72;for(const l of L){if(not&&not.test(norm(l.t)))continue;const s=fz(l.t,label);if(s>bs){bs=s;best=l}}return best};
+ let m;
+ for(const l of L){
+  if(!R.fields.order&&(m=l.t.match(/З[АA]Я?В[^\d]{0,4}(\d{3,6})/i)))put('order',m[1],l);
+  if(!R.fields.tk&&(m=l.t.match(/(?:^|[\s;:,.])[ТT][КK]\s*[:№#]?\s*(\d{1,6}[A-Za-zА-Яа-я]?)(?!\d)/)))put('tk',m[1],l);
+  if(!R.fields.shift&&(m=l.t.match(/СМЕН\S*\s*[:;]?\s*(\d{1,2}[.,]\d{1,2}[.,]\d{2,4})/i)))put('shift',fixDate(m[1]),l);
+  if(!R.fields.date&&(m=l.t.match(/Д[АA]Т[АA]\s*[:;]\s*(\d{1,2}[.,]\d{1,2}[.,]\d{2,4})/i)))put('date',fixDate(m[1]),l);
+ }
+ // заказчик
+ for(const l of L){if(R.fields.customer)break;const mm=l.t.match(/З[АA]К[АA]З[ЧЧ4][ИI]К\s*[:;.]?\s*(.*)$/i);if(!mm)continue;
+  let v=mm[1].trim();if(!v){const r=rowRight(l)[0];if(r)v=r.t.trim()}if(v)put('customer',v,l)}
+ // размер заготовки и количество
+ const sizeRe=/(\d{3,4})\s*[*xхX×·]?\s*(\d{2,4})/;
+ const ls=findLabel('Размеры заготовки, мм');
+ if(ls){const txt=rowRight(ls).map(o=>o.t).join(' ');const mm=txt.match(/(\d{3,4})\s*[*xхX×·]\s*(\d{2,4})/)||txt.match(sizeRe);if(mm)put('size',mm[1]+'×'+mm[2],ls)}
+ if(!R.fields.size){for(const l of L){const mm=l.t.match(/(\d{3,4})\s*[*xхX×]\s*(\d{2,4})/);if(mm){put('size',mm[1]+'×'+mm[2],l);break}}}
+ const lq=findLabel('Кол-во заготовок, шт',/форм|заготовокпо/);
+ if(lq){const v=firstNum(rowRight(lq),/\d[\d ]*\d|\d/);if(v)put('plan',v,lq)}
+ const la=findLabel('Площадь заготовки, м2',/общ/),lt=findLabel('Общ площадь заготовок, м2');
+ const area=la?num(firstNum(rowRight(la),/\d+(?:[.,]\d+)?/)):NaN,totA=lt?num(firstNum(rowRight(lt),/\d+(?:[.,]\d+)?/)):NaN;
+ // таблица материалов: столбцы = слои (заголовки «Лицо / Гофра / Клеевой»)
+ const KINDS=['лицо','гофра','клеевой'];
+ const heads=L.filter(l=>KINDS.some(k=>sim(norm(l.t),k)>=.75));
+ let cols=[];
+ for(const h of heads){const grp=heads.filter(o=>same(h,o)).sort((a,b)=>a.cx-b.cx);if(grp.length>cols.length)cols=grp}
+ const ROWS=[['mark','Марка'],['dens','Плотность, г/м2'],['color','Цвет слоя'],['maker','Производитель'],['prof','Профиль гофра'],['fmt','Формат, мм']];
+ if(cols.length>=3){
+  const hy=cols.reduce((a,c)=>a+c.cy,0)/cols.length,gap=cols.length>1?(cols[cols.length-1].cx-cols[0].cx)/(cols.length-1):80;
+  const layer=cols.map(c=>({kind:c.t,mark:'',dens:'',color:'',maker:'',prof:'',fmt:''}));
+  for(const [k,lab] of ROWS){
+   const lb=L.filter(l=>l.cy>hy&&l.x1<cols[0].cx+gap*.3).map(l=>({l,s:fz(l.t,lab)})).filter(z=>z.s>=.72).sort((a,b)=>b.s-a.s)[0];if(!lb)continue;
+   for(const o of L){if(o===lb.l||!same(lb.l,o)||o.cx<=lb.l.cx)continue;
+    let bi=-1,bd=1e9;cols.forEach((c,i)=>{const d=Math.abs(c.cx-o.cx);if(d<bd){bd=d;bi=i}});
+    if(bd<gap*.7){layer[bi][k]=(layer[bi][k]?layer[bi][k]+' ':'')+o.t.trim()}}}
+  R.layers=layer.filter(x=>x.mark||x.dens);
+  const letters=[];R.layers.forEach(x=>{for(const ch of x.prof.toUpperCase().replace(/В/g,'B').replace(/Е/g,'E').replace(/С/g,'C'))if(/[BCE]/.test(ch)&&!letters.includes(ch))letters.push(ch)});
+  R.profile=letters.join('');
+  if(R.profile)put('prof',R.profile+(R.profile==='BE'?' (C)':''),null);
+ }
+ // проверки
+ const sz=R.fields.size?R.fields.size.v.split('×').map(Number):null,pl=R.fields.plan?Number(R.fields.plan.v):NaN;
+ if(sz&&area>0){const calc=sz[0]*sz[1]/1e6,ok=Math.abs(calc-area)/area<.02;R.checks.push({ok,t:'Размер '+sz[0]+'×'+sz[1]+' = '+calc.toFixed(3).replace('.',',')+' м²; в бланке '+String(area).replace('.',',')+' м²'+(ok?' — сходится':' — не сходится')})}
+ if(area>0&&pl>0&&totA>0){const calc=area*pl,ok=Math.abs(calc-totA)/totA<.02;R.checks.push({ok,t:'План × площадь = '+Math.round(calc)+' м²; в бланке '+Math.round(totA)+' м²'+(ok?' — сходится':' — не сходится')})}
+ if(!R.checks.length)R.checks.push({ok:null,t:'Проверка по площади невозможна: площадь или размер не распознаны'});
+ return R}
+
+/* ====== модели: загрузка с кэшем ====== */
+const SESS={};let ortP=null;
+function loadOrt(){
+ if(window.ort&&ort.InferenceSession)return Promise.resolve(ort);
+ if(ortP)return ortP;
+ ortP=(async()=>{let last;for(const base of ORT_BASES){
+   try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src=base+'ort.min.js';s.onload=ok;s.onerror=()=>no(new Error('не загрузилось '+s.src));document.head.appendChild(s)});
+    ort.env.wasm.wasmPaths=base;ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;ort.env.wasm.proxy=false;ort.env.logLevel='error';return ort}
+   catch(e){last=e}}
+  ortP=null;throw new Error('Не удалось загрузить onnxruntime-web ('+(last&&last.message)+'). Проверьте интернет.')})();
+ return ortP}
+async function fetchBuf(url,label,onP){
+ let cache=null;try{cache=await caches.open(CACHE);const hit=await cache.match(url);if(hit)return await hit.arrayBuffer()}catch(e){}
+ const res=await fetch(url);if(!res.ok)throw new Error('Не загрузилось '+label+' ('+res.status+'): '+url);
+ const total=+res.headers.get('content-length')||0;let buf;
+ if(res.body&&res.body.getReader){const rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onP&&onP(label+': '+fmtMB(got)+(total?' из '+fmtMB(total):''),total?got/total:0)}
+  buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}buf=buf.buffer}
+ else buf=await res.arrayBuffer();
+ try{cache&&await cache.put(url,new Response(buf.slice(0)))}catch(e){}
+ return buf}
+const CFG={};
+function readCfg(){
+ CFG.det=(document.querySelector('input[name=det]:checked')||{}).value||'det3';CFG.detSize=+$('#detSize').value;CFG.recH=+$('#recH').value;
+ for(const k of['det3','det5','rec','dict'])CFG['u_'+k]=$('#u-'+k).value.trim()||DEF[k];
+ CFG.files={det:$('#f-det').files[0],rec:$('#f-rec').files[0],dict:$('#f-dict').files[0]};
+ lsSet('ocrt-cfg',JSON.stringify({det:CFG.det,detSize:CFG.detSize,recH:CFG.recH,u:{det3:$('#u-det3').value,det5:$('#u-det5').value,rec:$('#u-rec').value,dict:$('#u-dict').value}}))}
+async function modelBuf(kind,onP){
+ const f=CFG.files[kind==='det'?'det':kind];
+ if(f)return{key:'file:'+f.name+f.size,buf:await f.arrayBuffer(),name:f.name};
+ const k=kind==='det'?CFG.det:kind,url=CFG['u_'+k];
+ return{key:url,buf:await fetchBuf(url,url.split('/').slice(-2).join('/'),onP),name:url.split('/').slice(-3).join('/')}}
+async function getSession(kind,onP){
+ const m=await modelBuf(kind,onP);if(SESS[m.key])return{s:SESS[m.key],name:m.name};
+ onP&&onP('Подготовка модели '+m.name+'…',0);await tick();
+ SESS[m.key]=await ort.InferenceSession.create(new Uint8Array(m.buf),{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ return{s:SESS[m.key],name:m.name}}
+async function getDict(onP){
+ const f=CFG.files.dict;let txt;
+ if(f)txt=await f.text();else{const b=await fetchBuf(CFG.u_dict,'dict.txt',onP);txt=new TextDecoder('utf-8').decode(b)}
+ const a=txt.split('\n').map(l=>l.replace(/\r$/,''));if(a.length&&a[a.length-1]==='')a.pop();return a}
+
+/* ====== конвейер ====== */
+let BASE=null,manual=0,busy=false,LAST=null,view={ang:0,cv:null,lines:[]};
+async function runDet(det,cv,maxSide){
+ const W0=cv.width,H0=cv.height,sc=Math.min(1,maxSide/Math.max(W0,H0));
+ const W=Math.max(32,Math.round(W0*sc/32)*32),H=Math.max(32,Math.round(H0*sc/32)*32);
+ const t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d',{willReadFrequently:true});g.drawImage(cv,0,0,W,H);
+ const d=g.getImageData(0,0,W,H).data,N=W*H,f=new Float32Array(3*N),M=[.485,.456,.406],S=[.229,.224,.225];
+ for(let i=0;i<N;i++){f[i]=(d[i*4+2]/255-M[0])/S[0];f[N+i]=(d[i*4+1]/255-M[1])/S[1];f[2*N+i]=(d[i*4]/255-M[2])/S[2]}   // BGR, как при обучении PaddleOCR
+ await tick();
+ const out=await det.run({[det.inputNames[0]]:new ort.Tensor('float32',f,[1,3,H,W])});
+ const P=out[det.outputNames[0]].data;if(P.length<N)throw new Error('Неожиданный выход детектора: '+P.length+' значений вместо '+N);
+ return postDet(P,W,H,W0/W,H0/H)}
+let recH=48;
+async function recOne(rec,chars,crop){
+ for(let attempt=0;attempt<2;attempt++){
+  const{f,W}=recInput(crop,recH);
+  try{const out=await rec.run({[rec.inputNames[0]]:new ort.Tensor('float32',f,[1,3,recH,W])});const o=out[rec.outputNames[0]],d=o.dims;
+   let T,C;if(d.length===3){if(d[0]!==1&&d[1]===1){T=d[0];C=d[2]}else{T=d[1];C=d[2]}}else throw new Error('Неожиданная форма выхода распознавателя: '+d.join('×'));
+   return{r:ctcDecode(o.data,T,C,chars||[]),C}}
+  catch(e){const m=/Expected:\s*(\d+)/.exec(String(e.message||e));if(attempt===0&&m&&+m[1]!==recH&&+m[1]<200){recH=+m[1];continue}throw e}}}
+async function recAll(rec,dict,cv,boxes,onP){
+ const res=new Array(boxes.length);let chars=null;
+ for(let i=0;i<boxes.length;i++){
+  const crop=cropBox(cv,boxes[i]);
+  if(!chars){ // первый прогон: узнаём число классов и собираем словарь
+   const o=await recProbe(rec,crop);chars=buildChars(dict,o);if(!chars)throw new Error('Словарь ('+dict.length+' строк) не подходит к модели (классов на выходе: '+o+'). Выберите другой словарь или модель.')}
+  const{r}=await recOne(rec,chars,crop);res[i]=r;
+  if(i%3===0){onP&&onP('Распознавание строк: '+(i+1)+' из '+boxes.length,(i+1)/boxes.length);await tick()}}
+ return res}
+async function recProbe(rec,crop){
+ for(let attempt=0;attempt<2;attempt++){const{f,W}=recInput(crop,recH);
+  try{const out=await rec.run({[rec.inputNames[0]]:new ort.Tensor('float32',f,[1,3,recH,W])});const d=out[rec.outputNames[0]].dims;return d[d.length-1]}
+  catch(e){const m=/Expected:\s*(\d+)/.exec(String(e.message||e));if(attempt===0&&m&&+m[1]!==recH&&+m[1]<200){recH=+m[1];continue}throw e}}}
+function readingOrder(items){
+ const a=[...items].sort((p,q)=>p.cy-q.cy),rows=[];
+ for(const it of a){const r=rows[rows.length-1];if(r&&Math.abs(it.cy-r.cy)<=.5*Math.max(it.h,r.h)){r.items.push(it);r.cy=(r.cy*(r.items.length-1)+it.cy)/r.items.length;r.h=Math.max(r.h,it.h)}else rows.push({cy:it.cy,h:it.h,items:[it]})}
+ return rows.flatMap(r=>r.items.sort((p,q)=>p.cx-q.cx))}
+async function autoAngle(det,rec,dict,onP){
+ // 1) детектор на малом размере: горизонтальные рамки (длинные по ширине) = текст стоит ровно (0/180° или 90/270°)
+ const stat=async a=>{const cv=rotateCanvas(BASE,a),bx=await runDet(det,cv,960);let h=0,all=0;for(const b of bx){const w=b.lu*b.lv;all+=w;if(Math.abs(Math.sin(b.th))<.7071===(b.lu>=b.lv))h+=w}
+  return{a,cv,bx,fr:all?h/all:0}};
+ onP&&onP('Определяю поворот…',.1);const A=await stat(0),B=await stat(90),best=A.fr>=B.fr?A:B;
+ // 2) между «вверх» и «вниз головой» решает уверенность распознавания самых широких строк
+ const cands=[best.a,(best.a+180)%360],sc=[];let chars=null;
+ for(const a of cands){const cv=a===best.a?best.cv:rotateCanvas(BASE,a),bx=a===best.a?best.bx:best.bx.map(b=>({...b,cx:(a===(best.a+180)%360?(best.cv.width-b.cx):b.cx),cy:(a===(best.a+180)%360?(best.cv.height-b.cy):b.cy)}));
+  const top=[...bx].sort((p,q)=>q.lu-p.lu).slice(0,12);let sum=0,n=0;
+  for(const b of top){const crop=cropBox(cv,b);if(!chars){const o=await recProbe(rec,crop);chars=buildChars(dict,o);if(!chars)throw new Error('Словарь не подходит к модели (классов на выходе: '+o+')')}
+   const{r}=await recOne(rec,chars,crop);sum+=r.score*Math.max(1,r.text.length);n+=Math.max(1,r.text.length)}
+  sc.push(n?sum/n:0)}
+ return{angle:sc[0]>=sc[1]?cands[0]:cands[1],fr:best.fr,sc}}
+async function recognize(){
+ if(busy||!BASE)return;busy=true;const T={},t0=performance.now();setErr('');$('#go').disabled=true;
+ const P=(m,p)=>{$('#status').textContent=m;if(p!=null)$('#bar i').style.width=Math.round(p*100)+'%'};
+ try{
+  readCfg();P('Загрузка движка…',.02);await loadOrt();
+  let t=performance.now();const detM=await getSession('det',P),recM=await getSession('rec',P),dict=await getDict(P);T.models=performance.now()-t;
+  recH=CFG.recH;
+  let ang=manual;
+  if($('#auto').checked){t=performance.now();const r=await autoAngle(detM.s,recM.s,dict,P);ang=r.angle;T.orient=performance.now()-t;view.auto=r;manual=ang;drawPreview();$('#angInfo').textContent='Поворот: '+ang+'°'}
+  else $('#angInfo').textContent='Поворот: '+ang+'° (вручную)';
+  const cv=rotateCanvas(BASE,ang);P('Поиск текста…',.05);await tick();
+  t=performance.now();const boxes=await runDet(detM.s,cv,CFG.detSize);T.det=performance.now()-t;
+  if(!boxes.length)throw new Error('Текст на снимке не найден. Попробуйте другой поворот или больший размер поиска.');
+  t=performance.now();const texts=await recAll(recM.s,dict,cv,boxes,P);T.rec=performance.now()-t;
+  const lines=boxes.map((b,i)=>Object.assign({},b,boxBounds(b),{text:texts[i].text,score:texts[i].score})).filter(l=>l.text.trim()).map(l=>Object.assign(l,{cx:(l.x0+l.x1)/2,cy:(l.y0+l.y1)/2,h:l.y1-l.y0}));
+  const ordered=readingOrder(lines);
+  const parsed=parseSpec(ordered);T.total=performance.now()-t0;
+  view={ang,cv,lines:ordered,parsed,auto:view.auto};
+  LAST={meta:{angle:ang,det:detM.name,rec:recM.name,detSize:CFG.detSize,recH,image:BASE.width+'×'+BASE.height,ort:ORT_VER,threads:(window.ort&&ort.env.wasm.numThreads),ms:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,Math.round(v)])),ua:navigator.userAgent},
+   fields:Object.fromEntries(Object.entries(parsed.fields).map(([k,v])=>[k,v.v])),profile:parsed.profile,layers:parsed.layers,checks:parsed.checks.map(c=>c.t),
+   lines:ordered.map(l=>({text:l.text,score:+l.score.toFixed(3),cx:Math.round(l.cx),cy:Math.round(l.cy),w:Math.round(l.lu),h:Math.round(l.lv),angle:+(l.th*180/Math.PI).toFixed(1)}))};
+  showResults();P('Готово: '+ordered.length+' строк за '+(T.total/1000).toFixed(1).replace('.',',')+' с',1);
+ }catch(e){setErr(e);P('Ошибка',0)}
+ finally{busy=false;$('#go').disabled=!BASE}}
+
+/* ====== интерфейс ====== */
+function setErr(e){const b=$('#err');if(!e){b.hidden=true;b.textContent='';return}b.hidden=false;b.textContent=(e&&e.message?e.message:String(e))+(e&&e.stack&&!/^Не /.test(e.message)?'\n\n'+String(e.stack).split('\n').slice(0,4).join('\n'):'')}
+const clsOf=s=>s>=.9?'ok':s>=.7?'mid':'low';
+const FIELD_NAMES=[['customer','Заказчик'],['order','№ заявки (заказ)'],['tk','ТК (техкарта)'],['size','Размер заготовки, мм'],['plan','План, шт'],['date','Дата заявки'],['shift','Дата смены'],['prof','Профиль']];
+function showResults(){
+ $('#res').hidden=false;const p=view.parsed;
+ $('#fields tbody').innerHTML=FIELD_NAMES.map(([k,n])=>{const f=p.fields[k];return f?'<tr><td>'+n+'</td><td class="v">'+esc(f.v)+'</td><td class="c '+(f.s?clsOf(f.s):'')+'">'+(f.s?Math.round(f.s*100)+'%':'—')+'</td></tr>':'<tr><td>'+n+'</td><td class="v miss">не найдено</td><td class="c">—</td></tr>'}).join('');
+ const cols=[['kind','Слой'],['mark','Марка'],['dens','г/м²'],['color','Цвет'],['maker','Изгот.'],['prof','Профиль'],['fmt','Формат']];
+ $('#layers thead').innerHTML='<tr>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr>';
+ $('#layers tbody').innerHTML=p.layers.length?p.layers.map(l=>'<tr>'+cols.map(c=>'<td'+(c[0]==='kind'?'':' class="v"')+'>'+esc(l[c[0]]||'')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="7" class="miss">таблица материалов не найдена</td></tr>';
+ $('#checks').innerHTML=p.checks.map(c=>'<li class="'+(c.ok===true?'ok':c.ok===false?'low':'')+'">'+(c.ok===true?'✓ ':c.ok===false?'✗ ':'• ')+esc(c.t)+'</li>').join('');
+ $('#linesSum').textContent='Весь текст ('+view.lines.length+' строк)';
+ $('#lines').innerHTML=view.lines.map((l,i)=>'<div><b>'+(i+1)+'</b><i class="'+clsOf(l.score)+'">'+Math.round(l.score*100)+'%</i><span>'+esc(l.text)+'</span></div>').join('');
+ const T=LAST.meta.ms;$('#timings').textContent='Время, мс: модели '+(T.models||0)+(T.orient?' · поворот '+T.orient:'')+' · поиск текста '+T.det+' · распознавание '+T.rec+' · всего '+T.total+'. Поворот '+LAST.meta.angle+'°, детектор '+LAST.meta.det+', модель '+LAST.meta.rec+'.';
+ drawOverlay();$('#res').scrollIntoView({behavior:'smooth',block:'start'})}
+function drawOverlay(){
+ const cv=view.cv;if(!cv)return;const o=$('#ov');o.width=cv.width;o.height=cv.height;const g=o.getContext('2d');g.drawImage(cv,0,0);
+ const k=Math.max(1,cv.width/900),sb=$('#showBox').checked,st=$('#showTxt').checked;
+ if(!sb&&!st)return;
+ view.lines.forEach((l,i)=>{const col=l.score>=.9?'#2f8f5b':l.score>=.7?'#e0901f':'#d04a3c',c=boxCorners(l);
+  if(sb){g.strokeStyle=col;g.lineWidth=2*k;g.beginPath();c.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke()}
+  if(st){g.font='bold '+Math.round(13*k)+'px sans-serif';const tx=l.text,w=g.measureText(tx).width,x=l.x0,y=Math.max(14*k,l.y0-2*k);g.fillStyle='rgba(255,255,255,.85)';g.fillRect(x,y-13*k,w+4*k,15*k);g.fillStyle=col;g.fillText(tx,x+2*k,y)}})}
+function drawPreview(){
+ if(!BASE)return;const cv=rotateCanvas(BASE,manual),p=$('#prev'),k=Math.min(1,1000/Math.max(cv.width,cv.height));p.width=Math.round(cv.width*k);p.height=Math.round(cv.height*k);p.getContext('2d').drawImage(cv,0,0,p.width,p.height)}
+async function loadFile(f){
+ setErr('');let bmp;try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){try{bmp=await createImageBitmap(f)}catch(e2){setErr('Не удалось открыть изображение');return}}
+ const k=Math.min(1,WORK_MAX/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+ BASE=c;manual=0;$('#angInfo').textContent=bmp.width+'×'+bmp.height;drawPreview();
+ $('#go').disabled=false;$('#rotL').disabled=false;$('#rotR').disabled=false;$('#res').hidden=true;$('#status').textContent='';$('#bar i').style.width='0'}
+function init(){
+ const sv=(()=>{try{return JSON.parse(lsGet('ocrt-cfg')||'{}')}catch(e){return{}}})();
+ for(const k of['det3','det5','rec','dict']){const i=$('#u-'+k);i.placeholder=DEF[k];i.value=(sv.u&&sv.u[k])||''}
+ if(sv.det){const r=document.querySelector('input[name=det][value='+sv.det+']');if(r)r.checked=true}
+ if(sv.detSize)$('#detSize').value=sv.detSize;if(sv.recH)$('#recH').value=sv.recH;
+ $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f)});
+ $('#rotL').onclick=()=>{manual=(manual+270)%360;$('#auto').checked=false;drawPreview();$('#angInfo').textContent='Поворот: '+manual+'° (вручную)'};
+ $('#rotR').onclick=()=>{manual=(manual+90)%360;$('#auto').checked=false;drawPreview();$('#angInfo').textContent='Поворот: '+manual+'° (вручную)'};
+ $('#auto').onchange=()=>{if($('#auto').checked){manual=0;drawPreview();$('#angInfo').textContent=''}};
+ $('#go').onclick=recognize;
+ $('#showBox').onchange=$('#showTxt').onchange=drawOverlay;
+ $('#copy').onclick=async()=>{const t=JSON.stringify(LAST,null,1);try{await navigator.clipboard.writeText(t);$('#copy').textContent='Скопировано'}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');$('#copy').textContent='Скопировано'}catch(e2){$('#copy').textContent='Не вышло: скачайте файл'}a.remove()}setTimeout(()=>$('#copy').textContent='Скопировать результат (JSON)',2500)};
+ $('#dl').onclick=()=>{const b=new Blob([JSON.stringify(LAST,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ocr-result.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)};
+ $('#clr').onclick=async()=>{try{await caches.delete(CACHE);$('#clr').textContent='Кэш очищен'}catch(e){$('#clr').textContent='Кэш недоступен'}setTimeout(()=>$('#clr').textContent='Очистить кэш моделей',2500)};
+ $('#diag').textContent='onnxruntime-web '+ORT_VER+' · потоков: '+(self.crossOriginIsolated?'несколько':'1')+' · защищённый контекст: '+(self.isSecureContext?'да':'нет (кэш моделей недоступен)')+' · '+navigator.userAgent;
+ window.addEventListener('error',e=>setErr(e.error||e.message));window.addEventListener('unhandledrejection',e=>setErr(e.reason))}
+window.OCRT={postDet,cropBox,rotateCanvas,ctcDecode,buildChars,parseSpec,norm,sim,fz,readingOrder,boxBounds,boxCorners,recInput};
+init();
+</script>
+</body>
+</html>
